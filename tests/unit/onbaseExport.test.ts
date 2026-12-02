@@ -231,13 +231,31 @@ test('row carries computed and constant fields', () => {
   assert.equal(row['First Name'], 'Ada');
   assert.equal(row['Last Name'], 'Lovelace');
   assert.equal(row.Hours, 20);
-  assert.equal(row.FTE, 0.48);
-  assert.equal(row.Duties, 'UPI in EEL3135 : Wong Tan Foon');
-  assert.equal(row['Proxy First'], 'Christophe');
-  assert.equal(row['Proxy Last'], 'Bobda');
-  assert.equal(row['Proxy Email'], 'cbobda@ufl.edu');
+  assert.equal(row.FTE, 0.5);
+  assert.equal(row.Duties, 'TA in EEL3135 : Wong Tan Foon');
+  assert.equal(row['Proxy UFID'], '87093801');
+  assert.equal(row['Proxy First'], 'Herman');
+  assert.equal(row['Proxy Last'], 'Lam');
+  assert.equal(row['Proxy Email'], 'hlam@ufl.edu');
   assert.equal(row['Project Name'], 'DEPARTMENT TA / UPIS');
   assert.equal(row.Imported, 'YES');
+});
+
+test('duties and position use OPS for BS/MS and TA for PhD', () => {
+  for (const degree of ['BS', 'MS', 'BS/MS']) {
+    const row = buildOnBaseRow({ ...sample, degree, position: 'TA' });
+    assert.equal(row.Duties, 'OPS in EEL3135 : Wong Tan Foon');
+    assert.equal(row['Position Type'], 'OPS');
+  }
+  const phd = buildOnBaseRow({ ...sample, degree: 'PhD', position: 'UPI' });
+  assert.equal(phd.Duties, 'TA in EEL3135 : Wong Tan Foon');
+  assert.equal(phd['Position Type'], 'TA');
+});
+
+test('FTE is hours over 40', () => {
+  assert.equal(buildOnBaseRow({ ...sample, hours: [20] }).FTE, 0.5);
+  assert.equal(buildOnBaseRow({ ...sample, hours: [10] }).FTE, 0.25);
+  assert.equal(buildOnBaseRow({ ...sample, hours: [15] }).FTE, 0.38);
 });
 
 test('multi-word last names stay intact', () => {
@@ -260,7 +278,7 @@ test('a sparse assignment still writes all 33 fields', () => {
   const row = buildOnBaseRow({}) as Record<string, unknown>;
   assert.deepEqual(Object.keys(row).sort(), [...EXPECTED_HEADER].sort());
   assert.equal(row['Requested Action'], 'NEW HIRE');
-  assert.equal(row['Position Type'], 'TA');
+  assert.equal(row['Position Type'], 'OPS');
   assert.equal(row.Remote, 'No');
   assert.equal(row.FTE, '');
 });

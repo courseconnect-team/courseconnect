@@ -341,7 +341,7 @@ const AppView = React.forwardRef<AppViewHandle, AppViewProps>(function AppView({
                           marginBottom="10px"
                           fontSize="15px"
                         >
-                          Proxy Name: Christophe Bobda
+                          Proxy Name: Herman Lam
                         </Typography>
 
                         <Typography
@@ -349,7 +349,7 @@ const AppView = React.forwardRef<AppViewHandle, AppViewProps>(function AppView({
                           marginBottom="10px"
                           fontSize="15px"
                         >
-                          Proxy Email: cbobda@ufl.edu
+                          Proxy Email: hlam@ufl.edu
                         </Typography>
 
                         <Typography

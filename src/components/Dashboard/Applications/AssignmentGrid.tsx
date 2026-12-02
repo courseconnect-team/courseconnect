@@ -40,6 +40,13 @@ import {
   collectSemesterWarnings,
   toOnBaseCsv,
   type SemesterWarning,
+  PROXY_EMAIL,
+  PROXY_FIRST,
+  PROXY_LAST,
+  PROXY_UFID,
+  computeFte,
+  dutiesRole,
+  formatDuties,
 } from '@/utils/onbaseExport';
 import {
   isResolved,
@@ -496,8 +503,7 @@ export default function AssignmentGrid({ userRole }: AssignmentGridProps) {
       {
         id: 'position',
         header: 'Position',
-        accessorKey: 'position',
-        cell: () => 'TA',
+        accessorFn: (r) => dutiesRole(r.degree),
         size: 90,
       },
       {
@@ -566,25 +572,25 @@ export default function AssignmentGrid({ userRole }: AssignmentGridProps) {
       {
         id: 'proxyUfid',
         header: 'Proxy UFID',
-        accessorKey: 'proxyUfid',
+        accessorFn: () => PROXY_UFID,
         size: 130,
       },
       {
         id: 'proxyFirstName',
         header: 'Proxy First',
-        accessorFn: () => 'Christophe',
+        accessorFn: () => PROXY_FIRST,
         size: 130,
       },
       {
         id: 'proxyLastName',
         header: 'Proxy Last',
-        accessorFn: () => 'Bobda',
+        accessorFn: () => PROXY_LAST,
         size: 130,
       },
       {
         id: 'proxyEmail',
         header: 'Proxy Email',
-        accessorFn: () => 'cbobda@ufl.edu',
+        accessorFn: () => PROXY_EMAIL,
         size: 170,
       },
       {
@@ -732,18 +738,13 @@ export default function AssignmentGrid({ userRole }: AssignmentGridProps) {
       {
         id: 'class_codes',
         header: 'Duties',
-        accessorFn: (r) =>
-          `UPI in ${String(r.class_codes ?? '').replace(/,/g, ' ')}`,
+        accessorFn: (r) => formatDuties(r.degree, r.class_codes),
         size: 180,
       },
       {
         id: 'fte',
         header: 'FTE',
-        accessorFn: (r) => {
-          const h = r.hours?.[0];
-          if (typeof h !== 'number') return '';
-          return Math.floor((h / 1.029411 / 40) * 100) / 100;
-        },
+        accessorFn: (r) => computeFte(r.hours),
         size: 80,
       },
       {

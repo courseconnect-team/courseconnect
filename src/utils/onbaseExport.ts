@@ -60,15 +60,14 @@ export type OnBaseRow = Record<OnBaseColumn, string | number>;
 export const DROPPED_COLUMNS = ['Course', 'ECE - Payroll Notes'] as const;
 
 /** Constants the department fills in the same way on every row. */
-const PROXY_FIRST = 'Christophe';
-const PROXY_LAST = 'Bobda';
-const PROXY_EMAIL = 'cbobda@ufl.edu';
+export const PROXY_UFID = '87093801';
+export const PROXY_FIRST = 'Herman';
+export const PROXY_LAST = 'Lam';
+export const PROXY_EMAIL = 'hlam@ufl.edu';
 const PROJECT_NAME = 'DEPARTMENT TA / UPIS';
-const DEFAULT_POSITION_TYPE = 'TA';
 const DEFAULT_REQUESTED_ACTION = 'NEW HIRE';
 
-/** Hours-per-week that counts as 1.0 FTE, per the payroll conversion. */
-const FTE_HOURS_DIVISOR = 1.029411;
+/** Hours per week that count as 1.0 FTE (20h = 0.5, 10h = 0.25). */
 const FTE_FULL_TIME_HOURS = 40;
 
 /**
@@ -181,10 +180,25 @@ function firstHours(hours: OnBaseAssignment['hours']): number | '' {
   return typeof h === 'number' ? h : '';
 }
 
-function computeFte(hours: OnBaseAssignment['hours']): number | '' {
+export function computeFte(hours: OnBaseAssignment['hours']): number | '' {
   const h = firstHours(hours);
   if (typeof h !== 'number') return '';
-  return Math.floor((h / FTE_HOURS_DIVISOR / FTE_FULL_TIME_HOURS) * 100) / 100;
+  return Math.round((h / FTE_FULL_TIME_HOURS) * 100) / 100;
+}
+
+/**
+ * Duties prefix by degree: PhD students are TAs; Bachelor's and Master's
+ * students are OPS.
+ */
+export function dutiesRole(degree: string | undefined): 'TA' | 'OPS' {
+  return /^ph\.?d/i.test(String(degree ?? '').trim()) ? 'TA' : 'OPS';
+}
+
+export function formatDuties(
+  degree: string | undefined,
+  classCodes: unknown,
+): string {
+  return `${dutiesRole(degree)} in ${String(classCodes ?? '').replace(/,/g, ' ')}`;
 }
 
 /** Names on the assignment are stored as one string; OnBase wants them split. */
@@ -213,12 +227,12 @@ export function buildOnBaseRow(a: OnBaseAssignment): OnBaseRow {
     'Supervisor First': a.supervisorFirst ?? '',
     'Supervisor Last': a.supervisorLast ?? '',
     'Supervisor Email': a.supervisorEmail ?? '',
-    'Proxy UFID': a.proxyUfid ?? '',
+    'Proxy UFID': PROXY_UFID,
     'Proxy First': PROXY_FIRST,
     'Proxy Last': PROXY_LAST,
     'Proxy Email': PROXY_EMAIL,
     'Requested Action': a.requested_action || DEFAULT_REQUESTED_ACTION,
-    'Position Type': a.position || DEFAULT_POSITION_TYPE,
+    'Position Type': dutiesRole(a.degree),
     'Degree Type': a.degree ?? '',
     Semester: semester,
     Year: year,
@@ -233,7 +247,7 @@ export function buildOnBaseRow(a: OnBaseAssignment): OnBaseRow {
     'Hourly Rate': a.hr ?? '',
     'Target Amount': a.target_amount ?? '',
     'Working Title': a.title ?? '',
-    Duties: `UPI in ${String(a.class_codes ?? '').replace(/,/g, ' ')}`,
+    Duties: formatDuties(a.degree, a.class_codes),
     FTE: computeFte(a.hours),
     Imported: 'YES',
     Remote: a.remote ?? 'No',
