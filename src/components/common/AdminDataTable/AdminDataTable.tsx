@@ -136,6 +136,7 @@ export function AdminDataTable<TData>({
   emptyState,
   densityDefault = 'comfortable',
   initialSorting = [],
+  defaultColumnVisibility,
   initialPageSize = 25,
   pageSizeOptions = [10, 25, 50, 100],
   stickyHeader = true,
@@ -160,7 +161,7 @@ export function AdminDataTable<TData>({
   );
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>(() =>
-      loadLs<VisibilityState>(visibilityKey, {})
+      loadLs<VisibilityState>(visibilityKey, defaultColumnVisibility ?? {})
     );
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
   const [pagination, setPagination] = React.useState({

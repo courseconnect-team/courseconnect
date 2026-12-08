@@ -11,7 +11,6 @@ import Tabs from '@mui/material/Tabs';
 import Tab from '@mui/material/Tab';
 import Typography from '@mui/material/Typography';
 
-// for admin and faculty views
 interface ApplicationsProps {
   userRole: string;
 }
@@ -22,12 +21,7 @@ export default function Applications(props: ApplicationsProps) {
   // 0 = Applications, 1 = Assignments
   const [tab, setTab] = React.useState(0);
 
-  // Faculty only has ApplicationGrid, so no tabs needed
-  if (userRole === 'faculty') {
-    return <ApplicationGrid userRole={userRole} />;
-  }
-
-  // Default: return nothing
+  // Admin-only: the page that renders this already forbids everyone else.
   if (userRole !== 'admin') return <></>;
 
   // Admin: tabs to switch between grids
@@ -74,11 +68,11 @@ export default function Applications(props: ApplicationsProps) {
 
       {tab === 0 ? (
         <Box>
-          <ApplicationGrid userRole={userRole} />
+          <ApplicationGrid />
         </Box>
       ) : (
         <Box>
-          <AssignmentGrid userRole={userRole} />
+          <AssignmentGrid />
         </Box>
       )}
     </Box>

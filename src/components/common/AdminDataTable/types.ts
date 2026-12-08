@@ -1,4 +1,10 @@
-import type { ColumnDef, Row, SortingState, Table } from '@tanstack/react-table';
+import type {
+  ColumnDef,
+  Row,
+  SortingState,
+  Table,
+  VisibilityState,
+} from '@tanstack/react-table';
 import type { ReactNode } from 'react';
 
 export type AdminDataTableDensity = 'comfortable' | 'compact';
@@ -37,6 +43,12 @@ export interface AdminDataTableProps<TData> {
 
   densityDefault?: AdminDataTableDensity;
   initialSorting?: SortingState;
+  /**
+   * Column visibility for a user with nothing saved yet (e.g. hide the
+   * low-signal columns by default). Once they toggle a column, their saved
+   * choice under `tableId` wins.
+   */
+  defaultColumnVisibility?: VisibilityState;
   initialPageSize?: number;
   pageSizeOptions?: number[];
   stickyHeader?: boolean;

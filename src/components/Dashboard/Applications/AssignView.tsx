@@ -9,13 +9,14 @@ import { Grid, Input, MenuItem, Select } from '@mui/material';
 import Paper from '@mui/material/Paper';
 
 import { setDoc } from 'firebase/firestore';
+import { formatDuties } from '@/utils/onbaseExport';
 
 export interface AppViewProps {
   uid: string;
 }
 
 export interface AppViewHandle {
-  save: () => void;
+  save: () => Promise<void>;
 }
 
 const AppView = React.forwardRef<AppViewHandle, AppViewProps>(function AppView({ uid }, ref) {
@@ -43,32 +44,37 @@ const AppView = React.forwardRef<AppViewHandle, AppViewProps>(function AppView({
 
   React.useImperativeHandle(ref, () => ({ save: handleSave }));
 
-  function handleSave(event?: any) {
-    setDoc(docRef, {
-      name: studentName,
-      email: studentEmail,
-      ufid: studentId,
-      supervisor_ufid: facultyId,
-      start_date: startDate,
-      end_date: endDate,
-      date: docData.date,
-      class_codes: docData.class_codes,
-      degree: docData.degree,
-      department: docData.department,
-      hours: Array.isArray(hours) ? hours : docData.hours,
-      position: docData.position,
-      semesters: docData.semesters,
-      student_uid: docData.student_uid,
-      title: title,
-      percentage: percentage,
-      annual_rate: annualRate,
-      biweekly_rate: biweeklyRate,
-      target_amount: targetAmt,
-      remote: remote,
-      requested_action: requestedAction,
-      ece_special_instructions: eceSpecialInstructions,
-      ece_payroll_notes: ecePayrollNotes,
-    });
+  function handleSave(): Promise<void> {
+    return setDoc(
+      docRef,
+      {
+        name: studentName,
+        email: studentEmail,
+        ufid: studentId,
+        supervisor_ufid: facultyId,
+        start_date: startDate,
+        end_date: endDate,
+        date: docData.date,
+        class_codes: docData.class_codes,
+        degree: docData.degree,
+        department: docData.department,
+        hours: Array.isArray(hours) ? hours : docData.hours,
+        position: docData.position,
+        semesters: docData.semesters,
+        student_uid: docData.student_uid,
+        title: title,
+        percentage: percentage,
+        annual_rate: annualRate,
+        biweekly_rate: biweeklyRate,
+        target_amount: targetAmt,
+        remote: remote,
+        requested_action: requestedAction,
+        ece_special_instructions: eceSpecialInstructions,
+        ece_payroll_notes: ecePayrollNotes,
+      },
+      // Merge so fields this form doesn't edit (note, approver, …) survive.
+      { merge: true }
+    );
   }
 
   React.useEffect(() => {
@@ -576,7 +582,7 @@ const AppView = React.forwardRef<AppViewHandle, AppViewProps>(function AppView({
                           marginBottom="10px"
                           fontSize="15px"
                         >
-                          Duties: UPI in {docData.class_codes}
+                          Duties: {formatDuties(docData.class_codes)}
                         </Typography>
                         <Typography
                           marginLeft="20px"

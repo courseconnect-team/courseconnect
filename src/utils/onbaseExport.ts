@@ -12,6 +12,10 @@
  * submission date, requested for the exported sheets. It is not part of the
  * OnBase field list, so it stays last — an importer that reads the columns
  * positionally still sees the 33 it expects in the order it expects them.
+ *
+ * 'Note' follows Timestamp for the same reason. It is set to "Supervisor
+ * Change" when an assignment is created under a different supervisor than the
+ * student's most recent earlier semester, and admins can edit it.
  */
 export const ONBASE_COLUMNS = [
   'Student UFID',
@@ -48,6 +52,7 @@ export const ONBASE_COLUMNS = [
   'Remote',
   'ECE - Special Instructions',
   'Timestamp',
+  'Note',
 ] as const;
 
 export type OnBaseColumn = (typeof ONBASE_COLUMNS)[number];
@@ -104,6 +109,8 @@ export interface OnBaseAssignment {
   ece_special_instructions?: string;
   /** Submission date, stored as MM-DD-YYYY — the grid's "Timestamp" column. */
   date?: string;
+  /** Free-text note; "Supervisor Change" is written automatically. */
+  note?: string;
 }
 
 export type SemesterParseReason =
@@ -187,18 +194,16 @@ export function computeFte(hours: OnBaseAssignment['hours']): number | '' {
 }
 
 /**
- * Duties prefix by degree: PhD students are TAs; Bachelor's and Master's
+ * Position Type by degree: PhD students are TAs; Bachelor's and Master's
  * students are OPS.
  */
-export function dutiesRole(degree: string | undefined): 'TA' | 'OPS' {
+export function positionType(degree: string | undefined): 'TA' | 'OPS' {
   return /^ph\.?d/i.test(String(degree ?? '').trim()) ? 'TA' : 'OPS';
 }
 
-export function formatDuties(
-  degree: string | undefined,
-  classCodes: unknown,
-): string {
-  return `${dutiesRole(degree)} in ${String(classCodes ?? '').replace(/,/g, ' ')}`;
+/** Duties text is the same for every student, whatever their degree. */
+export function formatDuties(classCodes: unknown): string {
+  return `TA/UPI in ${String(classCodes ?? '').replace(/,/g, ' ')}`;
 }
 
 /** Names on the assignment are stored as one string; OnBase wants them split. */
@@ -232,7 +237,7 @@ export function buildOnBaseRow(a: OnBaseAssignment): OnBaseRow {
     'Proxy Last': PROXY_LAST,
     'Proxy Email': PROXY_EMAIL,
     'Requested Action': a.requested_action || DEFAULT_REQUESTED_ACTION,
-    'Position Type': dutiesRole(a.degree),
+    'Position Type': positionType(a.degree),
     'Degree Type': a.degree ?? '',
     Semester: semester,
     Year: year,
@@ -247,12 +252,13 @@ export function buildOnBaseRow(a: OnBaseAssignment): OnBaseRow {
     'Hourly Rate': a.hr ?? '',
     'Target Amount': a.target_amount ?? '',
     'Working Title': a.title ?? '',
-    Duties: formatDuties(a.degree, a.class_codes),
+    Duties: formatDuties(a.class_codes),
     FTE: computeFte(a.hours),
     Imported: 'YES',
     Remote: a.remote ?? 'No',
     'ECE - Special Instructions': a.ece_special_instructions ?? '',
     Timestamp: a.date ?? '',
+    Note: a.note ?? '',
   };
 }
 

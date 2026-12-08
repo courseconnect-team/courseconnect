@@ -9,6 +9,7 @@ import { Button, Grid, Input } from '@mui/material';
 import Paper from '@mui/material/Paper';
 
 import { setDoc } from 'firebase/firestore';
+import { formatDuties } from '@/utils/onbaseExport';
 
 export interface AppViewProps {
   uid: string;
@@ -444,7 +445,7 @@ export default function AppView({ uid }: AppViewProps) {
                           marginBottom="10px"
                           fontSize="15px"
                         >
-                          Duties: UPI in {docData.class_codes}
+                          Duties: {formatDuties(docData.class_codes)}
                         </Typography>
                         <Typography
                           marginLeft="20px"

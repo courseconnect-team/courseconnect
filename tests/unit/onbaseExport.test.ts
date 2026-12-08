@@ -52,6 +52,7 @@ const EXPECTED_HEADER = [
   'Remote',
   'ECE - Special Instructions',
   'Timestamp',
+  'Note',
 ];
 
 const sample: OnBaseAssignment = {
@@ -81,9 +82,9 @@ const sample: OnBaseAssignment = {
   ece_special_instructions: 'Split appointment',
 };
 
-test('header row matches the 33 OnBase fields in order, Timestamp appended', () => {
+test('header row matches the 33 OnBase fields in order, Timestamp and Note appended', () => {
   assert.deepEqual([...ONBASE_COLUMNS], EXPECTED_HEADER);
-  assert.equal(ONBASE_COLUMNS.length, 34);
+  assert.equal(ONBASE_COLUMNS.length, 35);
   // The confirmed OnBase fields keep their exact order and position.
   assert.deepEqual(ONBASE_COLUMNS.slice(0, 33), EXPECTED_HEADER.slice(0, 33));
 });
@@ -111,10 +112,19 @@ test('ECE - Special Instructions ends the OnBase fields, not 19th', () => {
   assert.equal(ONBASE_COLUMNS[32], 'ECE - Special Instructions');
 });
 
-test('Timestamp carries the assignment date and stays last', () => {
-  assert.equal(ONBASE_COLUMNS[ONBASE_COLUMNS.length - 1], 'Timestamp');
+test('Timestamp carries the assignment date, right after the OnBase fields', () => {
+  assert.equal(ONBASE_COLUMNS[33], 'Timestamp');
   assert.equal(buildOnBaseRow({ ...sample, date: '07-14-2026' }).Timestamp, '07-14-2026');
   assert.equal(buildOnBaseRow({}).Timestamp, '');
+});
+
+test('Note is last and carries the assignment note', () => {
+  assert.equal(ONBASE_COLUMNS[ONBASE_COLUMNS.length - 1], 'Note');
+  assert.equal(
+    buildOnBaseRow({ ...sample, note: 'Supervisor Change' }).Note,
+    'Supervisor Change'
+  );
+  assert.equal(buildOnBaseRow({}).Note, '');
 });
 
 // ─── semester split ─────────────────────────────────────────────────────────
@@ -232,7 +242,7 @@ test('row carries computed and constant fields', () => {
   assert.equal(row['Last Name'], 'Lovelace');
   assert.equal(row.Hours, 20);
   assert.equal(row.FTE, 0.5);
-  assert.equal(row.Duties, 'TA in EEL3135 : Wong Tan Foon');
+  assert.equal(row.Duties, 'TA/UPI in EEL3135 : Wong Tan Foon');
   assert.equal(row['Proxy UFID'], '87093801');
   assert.equal(row['Proxy First'], 'Herman');
   assert.equal(row['Proxy Last'], 'Lam');
@@ -241,14 +251,14 @@ test('row carries computed and constant fields', () => {
   assert.equal(row.Imported, 'YES');
 });
 
-test('duties and position use OPS for BS/MS and TA for PhD', () => {
+test('duties are TA/UPI for everyone; position is OPS for BS/MS and TA for PhD', () => {
   for (const degree of ['BS', 'MS', 'BS/MS']) {
     const row = buildOnBaseRow({ ...sample, degree, position: 'TA' });
-    assert.equal(row.Duties, 'OPS in EEL3135 : Wong Tan Foon');
+    assert.equal(row.Duties, 'TA/UPI in EEL3135 : Wong Tan Foon');
     assert.equal(row['Position Type'], 'OPS');
   }
   const phd = buildOnBaseRow({ ...sample, degree: 'PhD', position: 'UPI' });
-  assert.equal(phd.Duties, 'TA in EEL3135 : Wong Tan Foon');
+  assert.equal(phd.Duties, 'TA/UPI in EEL3135 : Wong Tan Foon');
   assert.equal(phd['Position Type'], 'TA');
 });
 

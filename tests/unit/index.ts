@@ -10,3 +10,4 @@ import './semesterFilter.test';
 import './fetchRunStatus.test';
 import './scheduleOfClasses.test';
 import './approvalAssignments.test';
+import './assignmentRules.test';
