@@ -51,7 +51,10 @@ export function splitCourseKey(raw: string | undefined | null): {
   const s = String(raw ?? '').trim();
   const i = s.indexOf(':');
   if (i < 0) {
-    return { code: s.replace(/\s+/g, ' ').trim().toUpperCase(), instructor: '' };
+    return {
+      code: s.replace(/\s+/g, ' ').trim().toUpperCase(),
+      instructor: '',
+    };
   }
   return {
     code: s.slice(0, i).replace(/\s+/g, ' ').trim().toUpperCase(),
@@ -68,9 +71,48 @@ function firstOf(value: unknown): string {
 }
 
 /**
- * Read a supervisor off a course doc. Names are stored "Last,First" on both
- * collections; a name with no comma is treated as a surname, matching how the
- * grid rendered these before the fallback existed.
+ * Split a `professor_names` value into the first instructor's first and last
+ * name. The field comes in several shapes:
+ *
+ *   "Wong,Tan Foon"                     Excel upload, Last,First
+ *   "Rambo, Keith Jeffrey"              Last, First
+ *   "Wong,Tan Foon, Bobda,Christophe"   several instructors, joined with ", "
+ *   "Keith Rambo"                       First Last
+ *   "Keith Rambo, Tan Wong"             several First Last names, joined
+ *   "TBA"                               one word: a surname or a placeholder
+ *
+ * Splitting at the first comma alone mislabels the multi-instructor and
+ * First Last shapes, so only the first instructor is kept and the order is
+ * read off the shape.
+ */
+export function splitProfessorName(raw: string): {
+  first: string;
+  last: string;
+} {
+  const parts = String(raw ?? '')
+    .split(/[,;]/)
+    .map((p) => p.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+  if (!parts.length) return { first: '', last: '' };
+
+  const isNaturalOrder = (name: string) => name.includes(' ');
+  // A comma only means Last,First when the pieces don't each read as a full
+  // "First Last" name on their own; "Keith Rambo, Tan Wong" is two people.
+  const commaIsLastFirst =
+    parts.length >= 2 && !parts.every((p) => isNaturalOrder(p));
+
+  if (commaIsLastFirst) return { first: parts[1], last: parts[0] };
+
+  const name = parts[0];
+  const space = name.lastIndexOf(' ');
+  if (space < 0) return { first: '', last: name };
+  return { first: name.slice(0, space), last: name.slice(space + 1) };
+}
+
+/**
+ * Read a supervisor off a course doc. When several instructors are listed the
+ * first one is the supervisor, matching the first entry of
+ * `professor_emails`.
  */
 export function supervisorFromCourseDoc(
   data: Record<string, unknown> | undefined | null
@@ -81,9 +123,7 @@ export function supervisorFromCourseDoc(
   const email = firstOf(data.professor_emails);
   if (!profName && !email) return undefined;
 
-  const comma = profName.indexOf(',');
-  const last = comma >= 0 ? profName.slice(0, comma).trim() : profName;
-  const first = comma >= 0 ? profName.slice(comma + 1).trim() : '';
+  const { first, last } = splitProfessorName(profName);
 
   return {
     supervisorFirst: first,
@@ -127,9 +167,8 @@ export function resolveByCodeAlone(
   if (!matches.length) return undefined;
 
   const distinct = new Set(
-    matches.map(
-      (m) =>
-        `${m.supervisor.supervisorFirst}|${m.supervisor.supervisorLast}|${m.supervisor.supervisorEmail}`.toLowerCase()
+    matches.map((m) =>
+      `${m.supervisor.supervisorFirst}|${m.supervisor.supervisorLast}|${m.supervisor.supervisorEmail}`.toLowerCase()
     )
   );
   return distinct.size === 1 ? matches[0].supervisor : undefined;

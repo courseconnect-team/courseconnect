@@ -8,6 +8,7 @@ import {
   resolveByCodeAlone,
   resolveSupervisor,
   splitCourseKey,
+  splitProfessorName,
   supervisorFromCourseDoc,
   type CourseCandidate,
   type SupervisorInfo,
@@ -30,7 +31,10 @@ const BOBDA: SupervisorInfo = {
 test('normalizes spacing and case around the separator', () => {
   const canonical = normalizeCourseKey('EEL3135 : Wong,Tan Foon');
   assert.equal(normalizeCourseKey('eel3135:Wong,Tan Foon'), canonical);
-  assert.equal(normalizeCourseKey('  EEL3135   :   Wong,Tan Foon  '), canonical);
+  assert.equal(
+    normalizeCourseKey('  EEL3135   :   Wong,Tan Foon  '),
+    canonical
+  );
 });
 
 test('splits a course key into code and instructor', () => {
@@ -72,6 +76,35 @@ test('a name with no comma is treated as a surname', () => {
     supervisorLast: 'TBA',
     supervisorEmail: '',
   });
+});
+
+test('splits every professor_names shape into the first instructor', () => {
+  const cases: Array<[string, { first: string; last: string }]> = [
+    ['Wong,Tan Foon', { first: 'Tan Foon', last: 'Wong' }],
+    ['Rambo, Keith Jeffrey', { first: 'Keith Jeffrey', last: 'Rambo' }],
+    ['Wong,Tan Foon, Bobda,Christophe', { first: 'Tan Foon', last: 'Wong' }],
+    [
+      'Rambo, Keith Jeffrey, Wong, Tan Foon',
+      { first: 'Keith Jeffrey', last: 'Rambo' },
+    ],
+    ['Keith Rambo', { first: 'Keith', last: 'Rambo' }],
+    ['Keith Jeffrey Rambo', { first: 'Keith Jeffrey', last: 'Rambo' }],
+    ['Keith Rambo, Tan Wong', { first: 'Keith', last: 'Rambo' }],
+    ['Wong,Tan Foon; Bobda,Christophe', { first: 'Tan Foon', last: 'Wong' }],
+    ['TBA', { first: '', last: 'TBA' }],
+    ['', { first: '', last: '' }],
+  ];
+  for (const [raw, expected] of cases) {
+    assert.deepEqual(splitProfessorName(raw), expected, raw);
+  }
+});
+
+test('a multi-instructor doc takes the first instructor', () => {
+  const sup = supervisorFromCourseDoc({
+    professor_names: 'Wong,Tan Foon, Bobda,Christophe',
+    professor_emails: ['twong@ufl.edu', 'cbobda@ufl.edu'],
+  });
+  assert.deepEqual(sup, WONG);
 });
 
 test('a doc with no professor fields resolves to nothing', () => {
@@ -135,7 +168,9 @@ test('prefers the canonical semester map', () => {
 });
 
 test('falls back to the top-level courses collection on a miss', () => {
-  const fallback = { [normalizeCourseKey('EEL4744 : Bobda,Christophe')]: BOBDA };
+  const fallback = {
+    [normalizeCourseKey('EEL4744 : Bobda,Christophe')]: BOBDA,
+  };
   const r = resolveSupervisor(
     'EEL4744 : Bobda,Christophe',
     semesterMap,
@@ -172,12 +207,7 @@ test('an ambiguous code stays unknown rather than picking one', () => {
     { code: 'EEL3135', instructor: 'Wong,Tan Foon', supervisor: WONG },
     { code: 'EEL3135', instructor: 'Bobda,Christophe', supervisor: BOBDA },
   ];
-  const r = resolveSupervisor(
-    'EEL3135 : Someone,Else',
-    {},
-    {},
-    candidates
-  );
+  const r = resolveSupervisor('EEL3135 : Someone,Else', {}, {}, candidates);
   assert.equal(r.source, 'none');
   assert.equal(r.supervisor.supervisorLast, UNKNOWN);
 });
