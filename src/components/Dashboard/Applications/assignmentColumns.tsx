@@ -15,6 +15,7 @@ import {
   positionType,
 } from '@/utils/onbaseExport';
 
+import EditableNumberField from './EditableNumberField';
 import EditableTextField from './EditableTextField';
 
 /** What the table shows: an assignment with its supervisor resolved. */
@@ -65,8 +66,8 @@ export const DEFAULT_HIDDEN: VisibilityState = {
 };
 
 /**
- * Columns of the admin assignments grid. The editable ones (Requested Action,
- * Special Instructions, Payroll Notes, Note) save through `updateField`.
+ * Columns of the admin assignments grid. The editable ones (Hours, Requested
+ * Action, Special Instructions, Payroll Notes, Note) save through `updateField`.
  */
 export function buildAssignmentColumns(
   updateField: UpdateAssignmentField
@@ -153,6 +154,28 @@ export function buildAssignmentColumns(
         Array.isArray(r.hours) && typeof r.hours[0] === 'number'
           ? r.hours[0]
           : '',
+      cell: ({ row, getValue }) => (
+        <EditableNumberField
+          value={getValue() as number | ''}
+          ariaLabel="Hours per week"
+          onCommit={(h) => {
+            // Only the first entry is used (export, FTE); keep any others.
+            const rest = Array.isArray(row.original.hours)
+              ? row.original.hours.slice(1)
+              : [];
+            toast.promise(
+              afterPaint().then(() =>
+                updateField(row.original.id, { hours: [h, ...rest] })
+              ),
+              {
+                loading: 'Saving hours…',
+                success: `Hours set to ${h}`,
+                error: 'Could not save the hours',
+              }
+            );
+          }}
+        />
+      ),
       size: 80,
     },
     {
